@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>880题 · 模拟卷生成器</title>
+<style>
+  :root {
+    --bg:#f5f5f0; --card:#fff; --border:#e0dcd5; --text:#2c2416;
+    --muted:#8c8478; --accent:#1a5276; --accent-l:#2980b9;
+    --btn:#1a5276; --btn-h:#2471a3; --tag:#eaf2f8; --warn:#c0392b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Serif SC","Source Han Serif SC","SimSun",serif;
+    background:var(--bg);color:var(--text);line-height:1.6;
+    max-width:960px;margin:0 auto;padding:16px;
+  }
+  header{text-align:center;padding:24px 0 16px;border-bottom:2px solid var(--accent);margin-bottom:20px}
+  header h1{font-size:22px;letter-spacing:2px;color:var(--accent)}
+  header p{font-size:13px;color:var(--muted)}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .panel h2{font-size:14px;color:var(--accent);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+  .flex{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    padding:8px 18px;border:none;border-radius:5px;font-size:13px;
+    cursor:pointer;font-family:inherit;transition:all .15s;
+  }
+  .btn-p{background:var(--btn);color:#fff}.btn-p:hover{background:var(--btn-h)}
+  .btn-s{background:#f0f0ea;color:var(--text);border:1px solid var(--border)}.btn-s:hover{background:#e8e4dc}
+  .btn-d{background:#fff;color:var(--warn);border:1px solid #e0d0d0}.btn-d:hover{background:#fdf2f2}
+  .btn-xs{padding:3px 8px;font-size:11px;border-radius:3px}
+
+  /* 卷种 */
+  .exam-types{display:flex;gap:8px;flex-wrap:wrap}
+  .exam-type{
+    flex:1;min-width:80px;padding:10px 14px;border:2px solid var(--border);
+    border-radius:6px;text-align:center;cursor:pointer;background:#fafaf7;
+    font-size:14px;transition:all .15s;
+  }
+  .exam-type:hover{border-color:var(--accent-l);background:#f0f5fa}
+  .exam-type.active{border-color:var(--accent);background:#eaf2f8;color:var(--accent);font-weight:bold}
+
+  /* 抽题数量 */
+  .draw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .draw-card{border:1px solid var(--border);border-radius:4px;padding:10px}
+  .draw-card h3{font-size:12px;color:var(--accent);margin-bottom:6px}
+  .draw-card .row{display:flex;align-items:center;gap:6px;margin:3px 0}
+  .draw-card .row label{font-size:12px;width:48px;color:var(--muted)}
+  .draw-card .row input{width:48px;padding:3px 4px;border:1px solid var(--border);border-radius:3px;text-align:center;font-size:12px}
+  .draw-card .row input:focus{outline:none;border-color:var(--accent-l)}
+  .draw-card .avail{font-size:10px;color:var(--muted)}
+
+  /* 章节 */
+  .ch-group{margin-bottom:6px}
+  .ch-group h3{font-size:12px;color:var(--muted);margin-bottom:3px}
+  .ch-tags{display:flex;flex-wrap:wrap;gap:4px}
+  .ch-tag{padding:3px 8px;border:1px solid var(--border);border-radius:12px;font-size:11px;cursor:pointer;background:#fafaf7;user-select:none;transition:all .15s}
+  .ch-tag:hover{border-color:var(--accent-l)}
+  .ch-tag.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .ch-tag.off{opacity:.35;text-decoration:line-through}
+
+  /* 历史管理 */
+  .history-bar{font-size:12px;color:var(--muted)}
+  .history-bar span{font-weight:bold;color:var(--accent)}
+  .reset-menu{position:relative;display:inline-block}
+  .reset-menu .dropdown{
+    display:none;position:absolute;bottom:100%;left:0;background:#fff;
+    border:1px solid var(--border);border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.1);
+    z-index:10;min-width:160px;padding:6px 0;
+  }
+  .reset-menu:hover .dropdown{display:block}
+  .reset-menu .dropdown button{
+    display:block;width:100%;text-align:left;padding:6px 12px;
+    border:none;background:none;font-size:12px;cursor:pointer;font-family:inherit;
+  }
+  .reset-menu .dropdown button:hover{background:var(--tag)}
+
+  /* 试卷 */
+  #paper{background:#fff;padding:32px 28px;margin-top:16px;box-shadow:0 2px 8px rgba(0,0,0,.06);border-radius:4px;min-height:100px}
+  #paper .placeholder{text-align:center;color:var(--muted);padding:50px 0;font-size:14px}
+  #paper .exam-title{text-align:center;font-size:18px;font-weight:bold;margin-bottom:2px}
+  #paper .exam-subtitle{text-align:center;font-size:12px;color:var(--muted);margin-bottom:20px}
+  #paper .subj-section{margin-bottom:16px}
+  #paper .subj-section h3{font-size:15px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:3px;margin-bottom:10px}
+  #paper .q{margin-bottom:10px;break-inside:avoid;border-bottom:1px dashed var(--border);padding-bottom:6px}
+  #paper .q-num{font-weight:bold;font-size:13px;margin-bottom:2px}
+  #paper .q-meta{font-size:10px;color:var(--muted);margin-bottom:2px}
+  #paper .q img{max-width:100%;height:auto;display:block}
+
+  /* 清单 */
+  #checklist{margin-top:24px;page-break-before:always}
+  #checklist h2{font-size:14px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:10px}
+  #checklist table{width:100%;border-collapse:collapse;font-size:12px}
+  #checklist th,#checklist td{border:1px solid var(--border);padding:4px 6px;text-align:left}
+  #checklist th{background:#fafaf7;font-weight:bold}
+  #checklist .chk{text-align:center;width:24px}
+  .stats{font-size:11px;color:var(--muted);margin-top:6px}
+
+  @media print{
+    body{background:#fff;padding:0;max-width:none}
+    header,.panel,.btn-row,.stats,.history-bar{display:none!important}
+    #paper{box-shadow:none;padding:0;margin:0;border-radius:0}
+    .q{break-inside:avoid;page-break-inside:avoid}
+    @page{size:A4;margin:12mm}
+  }
+  @media screen{
+    #paper{max-width:700px;margin-left:auto;margin-right:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📐 880题 · 模拟卷生成器</h1>
+  <p>题库 1118 题 · 原书裁图 100% 保真 · 按卷种独立去重</p>
+</header>
+
+<div class="panel" id="panel-type">
+  <h2>① 选择卷种</h2>
+  <div class="exam-types" id="examTypes"></div>
+</div>
+
+<div class="panel" id="panel-draw">
+  <h2>② 抽题数量 <span style="font-weight:normal;font-size:11px;color:var(--muted)">（可手动调整，每个数字下面的小字显示题库剩余量）</span></h2>
+  <div class="draw-grid" id="drawGrid"></div>
+  <div class="stats" id="drawStats"></div>
+</div>
+
+<div class="panel" id="panel-chapters">
+  <h2>③ 章节范围</h2>
+  <div id="chapters"></div>
+</div>
+
+<div class="btn-row flex" style="align-items:center;gap:8px;flex-wrap:wrap">
+  <button class="btn btn-p" onclick="generate()">🎲 生成模拟卷</button>
+  <button class="btn btn-s" onclick="reshuffle()">🔀 换一批</button>
+  <button class="btn btn-s" onclick="exportPdf()">🖨 导出PDF</button>
+  <div class="reset-menu">
+    <button class="btn btn-s">🔄 重置历史 ▾</button>
+    <div class="dropdown" id="resetMenu"></div>
+  </div>
+  <span class="history-bar" id="historyBar">加载中...</span>
+</div>
+<div class="stats" id="msg"></div>
+
+<div id="paper"><div class="placeholder">👆 选择卷种，点击「生成模拟卷」开始</div></div>
+
+<script>
+// ========== 全局状态 ==========
+let INDEX=[], EXAM_SCOPE={}, DRAW_RULES={};
+let currentExam='数一', chapterFilter={}, drawnIds={}; // {examType:[id,...]}
+let lastDrawn=null; // 上一次抽题结果
+
+// ========== 数据加载 ==========
+async function init(){
+  try{
+    const [idx,scope,rules]=await Promise.all([
+      fetch('index.json').then(r=>r.json()),
+      fetch('exam-scope.json').then(r=>r.json()),
+      fetch('draw-rules.json').then(r=>r.json()),
+    ]);
+    INDEX=idx;EXAM_SCOPE=scope;DRAW_RULES=rules;
+    await loadHistory();
+    renderExamTypes();
+    selectExam(currentExam);
+    buildResetMenu();
+    console.log('Init OK:',INDEX.length,'questions');
+  }catch(e){console.error(e);document.getElementById('msg').textContent='❌ 数据加载失败';}
+}
+
+async function loadHistory(){
+  try{
+    const r=await fetch('/api/history');
+    const data=await r.json();
+    for(const [exam,info] of Object.entries(data.by_exam||{})){
+      drawnIds[exam]=new Set(info.drawn_ids||[]);
+    }
+    ['数一','数二','数三'].forEach(e=>{if(!drawnIds[e])drawnIds[e]=new Set()});
+    updateHistoryBar();
+  }catch(e){console.error('History load error:',e);}
+}
+
+function updateHistoryBar(){
+  const e=currentExam;
+  const d=drawnIds[e]?.size||0;
+  const t=INDEX.filter(x=>x.exam_type===e).length;
+  document.getElementById('historyBar').innerHTML=
+    `📊 ${e} 已抽 <span>${d}</span> 题，题库 <span>${t}</span> 题`;
+}
+
+// ========== 可用性判断 ==========
+function isAvailable(entry){
+  // 按卷种过滤
+  if(entry.exam_type && entry.exam_type!==currentExam) return false;
+  const examScope=EXAM_SCOPE[currentExam]||{};
+  const rule=examScope[entry.subject];
+  if(!rule)return false;
+  if(chapterFilter[entry.subject]&&!chapterFilter[entry.subject][entry.chapter])return false;
+  return true;
+}
+
+// ========== 渲染 ==========
+function renderExamTypes(){
+  const types=['数一','数二','数三'];
+  document.getElementById('examTypes').innerHTML=types.map(t=>{
+    const subj=t==='数二'?'高数+线代':'高数+线代+概率论';
+    return `<div class="exam-type${t===currentExam?' active':''}" onclick="selectExam('${t}')">${t}<br><small>${subj}</small></div>`;
+  }).join('');
+}
+
+function selectExam(type){
+  currentExam=type;
+  document.querySelectorAll('.exam-type').forEach(el=>el.classList.toggle('active',el.dataset?.type===type||el.textContent.startsWith(type)));
+  buildDrawGrid();
+  buildChapterFilters();
+  updateHistoryBar();
+  document.getElementById('paper').innerHTML='<div class="placeholder">👆 点击「生成模拟卷」开始抽题</div>';
+  document.getElementById('msg').textContent='';
+  buildResetMenu();
+}
+
+function buildDrawGrid(){
+  const rules=DRAW_RULES[currentExam];if(!rules)return;
+  let html='',total=0;
+  for(const [subj,types] of Object.entries(rules)){
+    let st=Object.values(types).reduce((a,b)=>a+b,0);total+=st;
+    html+=`<div class="draw-card"><h3>${subj}（${st}题）</h3>`;
+    for(const [qt,cnt] of Object.entries(types)){
+      const pool=getPool(subj,qt);
+      const drawn=drawnIds[currentExam]?pool.filter(p=>drawnIds[currentExam].has(p.id)).length:0;
+      const remaining=pool.length-drawn;
+      html+=`<div class="row"><label>${qt}</label><input type="number" min="0" max="30" value="${cnt}" data-subj="${subj}" data-qt="${qt}" onchange="onDrawChange()"><span class="avail">剩${remaining}</span></div>`;
+    }
+    html+=`</div>`;
+  }
+  document.getElementById('drawGrid').innerHTML=html;
+  updateDrawStats();
+}
+
+function onDrawChange(){updateDrawStats();document.getElementById('paper').innerHTML='<div class="placeholder">👆 点击「生成模拟卷」开始抽题</div>'}
+
+function updateDrawStats(){
+  const inputs=document.querySelectorAll('#drawGrid input');let t=0;
+  inputs.forEach(i=>t+=parseInt(i.value)||0);
+  document.getElementById('drawStats').textContent=`📊 配置共 ${t} 题`;
+}
+
+function getDrawConfig(){
+  const c={};
+  document.querySelectorAll('#drawGrid input').forEach(i=>{
+    const s=i.dataset.subj,qt=i.dataset.qt,v=parseInt(i.value)||0;
+    if(!c[s])c[s]={};c[s][qt]=v;
+  });
+  return c;
+}
+
+function buildChapterFilters(){
+  let html='';
+  const scope=EXAM_SCOPE[currentExam]||{};
+  const myIdx=INDEX.filter(e=>e.exam_type===currentExam);
+  for(const [subj,rule] of Object.entries(scope)){
+    if(!rule){html+=`<div class="ch-group"><h3>${subj} — ${currentExam} 不考</h3></div>`;chapterFilter[subj]={};continue;}
+    const chaps=[...new Set(myIdx.filter(e=>e.subject===subj).map(e=>e.chapter))].sort((a,b)=>a-b);
+    if(!chapterFilter[subj])chapterFilter[subj]={};
+    chaps.forEach(c=>{if(!(c in chapterFilter[subj]))chapterFilter[subj][c]=true;});
+    html+=`<div class="ch-group"><h3>${subj}（${chaps.length}章）</h3><div class="ch-tags">`;
+    chaps.forEach(c=>{
+      const on=chapterFilter[subj][c];
+      const name=myIdx.find(e=>e.subject===subj&&e.chapter===c)?.chapter_name||`第${c}章`;
+      html+=`<span class="ch-tag ${on?'on':'off'}" onclick="toggleCh('${subj}',${c})">${name}</span>`;
+    });
+    html+=`</div></div>`;
+  }
+  document.getElementById('chapters').innerHTML=html;
+}
+
+function toggleCh(subj,chap){chapterFilter[subj][chap]=!chapterFilter[subj][chap];buildChapterFilters();updateDrawGrid();}
+
+// ========== 抽题逻辑 ==========
+function getPool(subj,qtype){
+  return INDEX.filter(e=>e.exam_type===currentExam&&e.subject===subj&&e.sub===qtype&&isAvailable(e));
+}
+
+function shuffle(a){const arr=[...a];for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+
+function draw(config){
+  const result={},excluded=drawnIds[currentExam]||new Set();
+  for(const [subj,types] of Object.entries(config)){
+    result[subj]={};
+    for(const [qt,cnt] of Object.entries(types)){
+      if(cnt<=0){result[subj][qt]=[];continue}
+      const pool=getPool(subj,qt);
+      const avail=pool.filter(p=>!excluded.has(p.id));
+      const shuffled=shuffle(avail);
+      result[subj][qt]=shuffled.slice(0,Math.min(cnt,shuffled.length));
+    }
+  }
+  return result;
+}
+
+// ========== 生成/渲染 ==========
+let genTime = '';  // 记录生成时间，用于PDF文件名
+
+async function generate(){
+  const config=getDrawConfig();
+  const result=draw(config);
+  lastDrawn=result;
+  genTime = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+  await saveDraw(result);
+  renderExam(result,config);
+}
+
+async function reshuffle(){
+  if(!lastDrawn){generate();return}
+  const config=getDrawConfig();
+  const result=draw(config);
+  lastDrawn=result;
+  genTime = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+  await saveDraw(result);
+  renderExam(result,config);
+}
+
+function exportPdf(){
+  if(!lastDrawn){alert('请先生成模拟卷');return}
+  const ts = genTime || new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+  document.title = `880模拟卷_${currentExam}_${ts}`;
+  window.print();
+}
+
+async function saveDraw(result){
+  const ids=[];
+  for(const [subj,types] of Object.entries(result))
+    for(const [qt,arr] of Object.entries(types))
+      arr.forEach(q=>ids.push(q.id));
+  if(ids.length===0)return;
+  try{
+    const r=await fetch('/api/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({exam_type:currentExam,question_ids:ids})});
+    const data=await r.json();
+    if(!drawnIds[currentExam])drawnIds[currentExam]=new Set();
+    ids.forEach(id=>drawnIds[currentExam].add(id));
+    updateHistoryBar();buildDrawGrid();
+    document.getElementById('msg').textContent=`✅ 本次新增 ${data.new_drawn} 题已记录，${currentExam} 累计已抽 ${data.total_drawn} 题`;
+  }catch(e){console.error('Save draw error:',e)}
+}
+
+function renderExam(result,config){
+  const paper=document.getElementById('paper');
+  const subjOrder=['高数','线代','概率论'];
+  let hasAny=false;
+  for(const s of subjOrder){if(result[s]&&Object.values(result[s]).some(a=>a.length>0)){hasAny=true;break}}
+  if(!hasAny){paper.innerHTML='<div class="placeholder">⚠ 没有可用的题目，请检查章节选择和抽题数量。</div>';return}
+
+  let html='',checklist=[],n=1;
+  html+=`<div class="exam-title">全国硕士研究生入学统一考试 数学${currentExam}</div>`;
+  html+=`<div class="exam-subtitle">基于《880题》随机组卷 · ${new Date().toLocaleDateString('zh-CN')}</div>`;
+
+  for(const subj of subjOrder){
+    const sd=result[subj];if(!sd)continue;
+    const tOrder=['选择题','填空题','解答题'];let sc='';
+    for(const qt of tOrder){
+      const qs=sd[qt]||[];if(qs.length===0)continue;
+      for(const q of qs){
+        const src=q.source_page?`第${q.source_page}页`:'?页';
+        sc+=`<div class="q"><div class="q-num">${n}. (${q.major}·${q.chapter_name})</div><div class="q-meta">${q.subject}·${qt}·原书${q.num}题·📖${src} | ID:${q.id}</div><img src="${q.image}" alt="题${n}" loading="lazy"></div>`;
+        checklist.push({num:n,subject:subj,chapter:q.chapter_name||`第${q.chapter}章`,major:q.major,sub:qt,origNum:q.num,sourcePage:q.source_page,id:q.id});
+        n++;
+      }
+    }
+    if(sc){html+=`<div class="subj-section"><h3>${subj==='高数'?'一':subj==='线代'?'二':'三'}、${subj}</h3>${sc}</div>`}
+  }
+
+  const total=n-1;
+  html+=`<div class="stats" style="text-align:center;margin-top:12px">共 ${total} 题 · 原书精确裁图，保真度100%</div>`;
+
+  // 清单
+  html+=`<div id="checklist"><h2>📋 抽题清单（可撕下对照纸质书使用）</h2><table><thead><tr><th class="chk">☐</th><th>题号</th><th>科目</th><th>章节</th><th>分类</th><th>原书题号</th><th>页码</th></tr></thead><tbody>`;
+  checklist.forEach(c=>{html+=`<tr><td class="chk">☐</td><td>${c.num}</td><td>${c.subject}</td><td>${c.chapter}</td><td>${c.major}·${c.sub}</td><td>${c.origNum}</td><td>${c.sourcePage||'?'}</td></tr>`});
+  html+=`</tbody></table></div>`;
+
+  paper.innerHTML=html;
+  document.getElementById('msg').textContent=`✅ 已生成 ${total} 题，含抽题清单（清单在打印时独占最后一页）`;
+}
+
+// ========== 重置历史 ==========
+function buildResetMenu(){
+  const menu=document.getElementById('resetMenu');
+  if(!menu)return;
+  let html=`<button onclick="resetHistory('all')">🔄 重置「${currentExam}」全部历史</button>`;
+  for(const subj of ['高数','线代','概率论']){
+    const d=drawnIds[currentExam];if(!d)continue;
+    const cnt=[...d].filter(id=>id.startsWith(subj+'-')).length;
+    if(cnt>0||EXAM_SCOPE[subj]?.[currentExam]){
+      html+=`<button onclick="resetHistory('subject','${subj}')">📘 重置「${subj}」(${cnt}题)</button>`;
+    }
+  }
+  menu.innerHTML=html;
+}
+
+async function resetHistory(scope,subject='',chapter=null){
+  if(scope==='all'&&!confirm(`确定要重置「${currentExam}」的全部抽题历史吗？`))return;
+  const body={exam_type:currentExam,scope};
+  if(subject)body.subject=subject;
+  if(chapter)body.chapter=chapter;
+  try{
+    const r=await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await r.json();
+    if(data.ok){
+      drawnIds[currentExam]=new Set();
+      await loadHistory();
+      updateHistoryBar();buildDrawGrid();buildResetMenu();
+      document.getElementById('paper').innerHTML='<div class="placeholder">👆 历史已重置，点击「生成模拟卷」开始抽题</div>';
+      document.getElementById('msg').textContent=`✅ 已重置，移除 ${data.removed} 题`;
+    }
+  }catch(e){console.error('Reset error:',e)}
+}
+
+// ========== 启动 ==========
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# 大文件 — PDF源文件和裁好的图片
+*.pdf
+question-bank/
+
+# 中间产物（可重新生成）
+markers_*.json
+source_pages_*.json
+segments.json
+markers_*.json
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统
+.DS_Store
+Thumbs.db
+drawn-history.json
+*(1).*

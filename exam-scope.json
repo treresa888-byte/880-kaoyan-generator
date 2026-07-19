@@ -1,0 +1,17 @@
+{
+  "数一": {
+    "高数": {"chapters": "all"},
+    "线代": {"chapters": "all"},
+    "概率论": {"chapters": "all"}
+  },
+  "数二": {
+    "高数": {"chapters": "all"},
+    "线代": {"chapters": "all"},
+    "概率论": null
+  },
+  "数三": {
+    "高数": {"chapters": "all"},
+    "线代": {"chapters": "all"},
+    "概率论": {"chapters": "all"}
+  }
+}
